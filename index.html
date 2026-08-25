@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simulador — Árvore Binária de Busca</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --card: #ffffff;
+    --border: #d9d9d4;
+    --border-strong: #b5b5ad;
+    --text: #24231f;
+    --text-secondary: #5f5e58;
+    --accent: #185fa5;
+    --accent-bg: #e6f1fb;
+    --danger: #a32d2d;
+    --danger-bg: #fcebeb;
+    --success: #3b6d11;
+    --success-bg: #eaf3de;
+    --warning: #854f0b;
+    --warning-bg: #faeeda;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1rem;
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 6px;
+  }
+  p.subtitle {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 0 0 20px;
+    line-height: 1.5;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  input[type="number"] {
+    width: 110px;
+    height: 36px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  button {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--text);
+  }
+  button:hover { background: #f0f0ee; }
+  button:active { transform: scale(0.98); }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.primary:hover { background: #14508c; }
+  #errorMsg {
+    font-size: 13px;
+    color: var(--danger);
+    min-height: 16px;
+    margin-bottom: 4px;
+  }
+  #svgHolder {
+    width: 100%;
+    min-height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #svgHolder p {
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 10px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1.5px solid;
+  }
+  #stepsPanel {
+    display: none;
+  }
+  #stepsPanel .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  #stepCounter {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  #stepText {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .step-buttons { display: flex; gap: 6px; }
+  .step-buttons button { padding: 0 10px; }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .stat-box {
+    background: #f2f2ee;
+    border-radius: var(--radius);
+    padding: 10px 12px;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin: 0 0 2px;
+    line-height: 1.3;
+  }
+  .stat-value {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .stat-value.balanced { color: var(--success); }
+  .stat-value.unbalanced { color: var(--danger); }
+  .stats-note {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Simulador de Árvore Binária de Busca (BST)</h1>
+  <p class="subtitle">
+    Insira valores inteiros para construir a árvore e busque valores para ver, passo a passo, como a comparação percorre a árvore.
+    Regra da BST: em cada nó, valores menores vão para a esquerda e valores maiores vão para a direita.
+  </p>
+
+  <div class="card">
+    <div class="controls">
+      <input type="number" id="valInput" placeholder="ex: 45" />
+      <button class="primary" id="btnInsert">Inserir</button>
+      <button id="btnSearch">Buscar</button>
+      <button id="btnDelete">Remover</button>
+      <button id="btnRandom">Exemplo pronto</button>
+      <button id="btnClear">Limpar</button>
+    </div>
+    <div class="controls" style="margin-top:2px;">
+      <span style="font-size:13px; color:var(--text-secondary);">Percursos:</span>
+      <button id="btnPreOrder">Pré-ordem</button>
+      <button id="btnInOrder">Em-ordem</button>
+      <button id="btnPostOrder">Pós-ordem</button>
+    </div>
+    <div id="errorMsg"></div>
+    <div id="svgHolder"></div>
+    <div class="legend">
+      <span><span class="dot" style="background:#B5D4F4; border-color:#185FA5;"></span>nó visitado (comparação)</span>
+      <span><span class="dot" style="background:#97C459; border-color:#3B6D11;"></span>encontrado / inserido / sucessor aplicado</span>
+      <span><span class="dot" style="background:#F09595; border-color:#A32D2D;"></span>não encontrado</span>
+      <span><span class="dot" style="background:#FAC775; border-color:#854F0B;"></span>duplicado / nó a ser removido</span>
+      <span><span class="dot" style="background:#9FE1CB; border-color:#085041;"></span>sucessor (na remoção)</span>
+      <span><span class="dot" style="background:#CECBF6; border-color:#3C3489;"></span>nó atual do percurso</span>
+    </div>
+  </div>
+
+  <div class="card" id="stepsPanel">
+    <div class="head">
+      <span id="stepCounter">Passo 1</span>
+      <div class="step-buttons">
+        <button id="btnPrevStep">&#8592; Anterior</button>
+        <button id="btnNextStep">Próximo &#8594;</button>
+      </div>
+    </div>
+    <div id="stepText"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:16px; font-weight:600; margin:0 0 10px;">Propriedades da árvore</h2>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <p class="stat-label">Tamanho (nº de nós)</p>
+        <p class="stat-value" id="statSize">0</p>
+      </div>
+      <div class="stat-box">
+        <p class="stat-label">Altura (nº de níveis)</p>
+        <p class="stat-value" id="statHeight">0</p>
+      </div>
+      <div class="stat-box">
+        <p class="stat-label">Nós internos (nós-pai)</p>
+        <p class="stat-value" id="statInternal">0</p>
+      </div>
+      <div class="stat-box">
+        <p class="stat-label">Nós-folha (sem filhos)</p>
+        <p class="stat-value" id="statLeaves">0</p>
+      </div>
+      <div class="stat-box">
+        <p class="stat-label">Subárvores (raiz em cada nó)</p>
+        <p class="stat-value" id="statSubtrees">0</p>
+      </div>
+      <div class="stat-box">
+        <p class="stat-label">Balanceamento</p>
+        <p class="stat-value" id="statBalanced">—</p>
+      </div>
+    </div>
+    <p class="stats-note">
+      <strong>Nó interno (nó-pai):</strong> possui pelo menos um filho. <strong>Nó-folha:</strong> não possui filhos.
+      <strong>Subárvore:</strong> qualquer nó, junto com tudo que está abaixo dele, forma uma subárvore — por isso o número de subárvores é igual ao número de nós.
+      <strong>Árvore balanceada:</strong> para todo nó, a altura da subárvore esquerda e da subárvore direita difere no máximo em 1 nível.
+    </p>
+  </div>
+</div>
+
+<script>
+(function () {
+  let root = null;
+  let steps = [];
+  let stepIdx = 0;
+  let mode = null;
+  let lastRenderedTree = null;
+
+  function makeNode(v) { return { value: v, left: null, right: null }; }
+
+  function collectInorder(node, arr) {
+    if (!node) return;
+    collectInorder(node.left, arr);
+    arr.push(node);
+    collectInorder(node.right, arr);
+  }
+
+  function maxDepth(node) {
+    if (!node) return 0;
+    return 1 + Math.max(maxDepth(node.left), maxDepth(node.right));
+  }
+
+  function layout(tree) {
+    const order = [];
+    collectInorder(tree, order);
+    const n = order.length;
+    const spacing = n > 1 ? Math.min(80, 560 / (n - 1)) : 0;
+    order.forEach((node, i) => {
+      node.x = 40 + (n === 1 ? 300 : i * spacing);
+    });
+    assignDepth(tree, 0);
+    if (n === 1) order[0].x = 340;
+  }
+
+  function assignDepth(node, depth) {
+    if (!node) return;
+    node.y = 50 + depth * 80;
+    assignDepth(node.left, depth + 1);
+    assignDepth(node.right, depth + 1);
+  }
+
+  function showError(msg) {
+    document.getElementById('errorMsg').textContent = msg;
+  }
+
+  function getInputValue() {
+    const raw = document.getElementById('valInput').value.trim();
+    if (raw === '') { showError('Digite um valor primeiro'); return null; }
+    const v = parseInt(raw, 10);
+    if (isNaN(v)) { showError('Digite um número inteiro válido'); return null; }
+    showError('');
+    return v;
+  }
+
+  function render(highlightSteps, uptoIdx) {
+    const holder = document.getElementById('svgHolder');
+
+    const treeToRender = (highlightSteps && highlightSteps[uptoIdx] && highlightSteps[uptoIdx].tree)
+      ? highlightSteps[uptoIdx].tree
+      : root;
+    lastRenderedTree = treeToRender;
+
+    if (!treeToRender) {
+      holder.innerHTML = '<p>Árvore vazia. Insira um valor para começar.</p>';
+      return;
+    }
+    layout(treeToRender);
+    const depth = maxDepth(treeToRender);
+    const height = depth * 80 + 60;
+
+    const hlSet = {};
+    if (highlightSteps) {
+      const visible = highlightSteps.slice(0, uptoIdx + 1);
+      visible.forEach((step, i) => {
+        if (!step.node) return;
+        const isLast = i === visible.length - 1;
+        if (step.isNew) hlSet[step.node.value] = 'new';
+        else if (step.isSuccessor) hlSet[step.node.value] = 'successor';
+        else if (step.isRemovalTarget) hlSet[step.node.value] = 'duplicate';
+        else if (step.isDuplicate) hlSet[step.node.value] = 'duplicate';
+        else if (step.isFound) hlSet[step.node.value] = 'found';
+        else if (step.isNotFound) hlSet[step.node.value] = 'notfound';
+        else if (step.isCurrentTraversal) hlSet[step.node.value] = isLast ? 'current' : 'visited';
+        else hlSet[step.node.value] = 'visited';
+      });
+    }
+
+    let svg = '<svg width="100%" viewBox="0 0 680 ' + height + '" xmlns="http://www.w3.org/2000/svg" role="img"><title>Árvore binária de busca</title><desc>Visualização da árvore com os valores inseridos</desc>';
+
+    function drawEdges(node) {
+      if (!node) return;
+      if (node.left) {
+        svg += '<line x1="' + node.x + '" y1="' + node.y + '" x2="' + node.left.x + '" y2="' + node.left.y + '" stroke="#b5b5ad" stroke-width="1"/>';
+        drawEdges(node.left);
+      }
+      if (node.right) {
+        svg += '<line x1="' + node.x + '" y1="' + node.y + '" x2="' + node.right.x + '" y2="' + node.right.y + '" stroke="#b5b5ad" stroke-width="1"/>';
+        drawEdges(node.right);
+      }
+    }
+    drawEdges(treeToRender);
+
+    function drawNodes(node) {
+      if (!node) return;
+      const state = hlSet[node.value];
+      let fill = '#ffffff';
+      let stroke = '#b5b5ad';
+      let textFill = '#24231f';
+      if (state === 'visited') { fill = '#B5D4F4'; stroke = '#185FA5'; textFill = '#042C53'; }
+      if (state === 'found' || state === 'new') { fill = '#97C459'; stroke = '#3B6D11'; textFill = '#173404'; }
+      if (state === 'notfound') { fill = '#F09595'; stroke = '#A32D2D'; textFill = '#501313'; }
+      if (state === 'duplicate') { fill = '#FAC775'; stroke = '#854F0B'; textFill = '#412402'; }
+      if (state === 'successor') { fill = '#9FE1CB'; stroke = '#085041'; textFill = '#04342C'; }
+      if (state === 'current') { fill = '#CECBF6'; stroke = '#3C3489'; textFill = '#26215C'; }
+      svg += '<circle cx="' + node.x + '" cy="' + node.y + '" r="20" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"/>';
+      svg += '<text x="' + node.x + '" y="' + node.y + '" text-anchor="middle" dominant-baseline="central" font-size="13" fill="' + textFill + '">' + node.value + '</text>';
+      drawNodes(node.left);
+      drawNodes(node.right);
+    }
+    drawNodes(treeToRender);
+    svg += '</svg>';
+    holder.innerHTML = svg;
+  }
+
+  function doInsertTrace(v) {
+    const path = [];
+    if (!root) {
+      root = makeNode(v);
+      path.push({ node: root, isNew: true, msg: 'Árvore vazia. O valor ' + v + ' se torna a raiz.' });
+      return path;
+    }
+    let node = root;
+    while (true) {
+      if (v === node.value) {
+        path.push({ node: node, isDuplicate: true, msg: 'Comparando com ' + node.value + ': o valor já existe na árvore. Nada é inserido (sem duplicatas).' });
+        return path;
+      } else if (v < node.value) {
+        path.push({ node: node, msg: 'Comparando com ' + node.value + ': ' + v + ' é menor, vai para a esquerda.' });
+        if (!node.left) {
+          node.left = makeNode(v);
+          path.push({ node: node.left, isNew: true, msg: 'Espaço vazio à esquerda de ' + node.value + '. O valor ' + v + ' é inserido aqui.' });
+          return path;
+        }
+        node = node.left;
+      } else {
+        path.push({ node: node, msg: 'Comparando com ' + node.value + ': ' + v + ' é maior, vai para a direita.' });
+        if (!node.right) {
+          node.right = makeNode(v);
+          path.push({ node: node.right, isNew: true, msg: 'Espaço vazio à direita de ' + node.value + '. O valor ' + v + ' é inserido aqui.' });
+          return path;
+        }
+        node = node.right;
+      }
+    }
+  }
+
+  function deepClone(node) {
+    if (!node) return null;
+    return { value: node.value, left: deepClone(node.left), right: deepClone(node.right) };
+  }
+
+  function deleteNode(node, v) {
+    if (!node) return null;
+    if (v < node.value) { node.left = deleteNode(node.left, v); return node; }
+    if (v > node.value) { node.right = deleteNode(node.right, v); return node; }
+    if (!node.left) return node.right;
+    if (!node.right) return node.left;
+    let succ = node.right;
+    while (succ.left) succ = succ.left;
+    node.value = succ.value;
+    node.right = deleteNode(node.right, succ.value);
+    return node;
+  }
+
+  function doDeleteTrace(v) {
+    const before = deepClone(root);
+    const path = [];
+    let node = before;
+    while (node && v !== node.value) {
+      if (v < node.value) {
+        path.push({ node: node, tree: before, msg: 'Comparando com ' + node.value + ': ' + v + ' é menor, vai para a esquerda.' });
+        node = node.left;
+      } else {
+        path.push({ node: node, tree: before, msg: 'Comparando com ' + node.value + ': ' + v + ' é maior, vai para a direita.' });
+        node = node.right;
+      }
+    }
+    if (!node) {
+      if (path.length > 0) {
+        path[path.length - 1].isNotFound = true;
+        path[path.length - 1].msg += ' Não há mais nós para visitar: o valor não está na árvore. Nada é removido.';
+      }
+      return path;
+    }
+    if (!node.left && !node.right) {
+      path.push({ node: node, tree: before, isRemovalTarget: true, msg: 'Nó ' + v + ' encontrado: é um nó-folha (sem filhos). Pode ser removido diretamente.' });
+      root = deleteNode(root, v);
+      path.push({ node: null, tree: root, msg: 'Remoção concluída. O nó ' + v + ' foi retirado da árvore.' });
+      return path;
+    }
+    if (!node.left || !node.right) {
+      const childVal = node.left ? node.left.value : node.right.value;
+      path.push({ node: node, tree: before, isRemovalTarget: true, msg: 'Nó ' + v + ' encontrado: possui um único filho (' + childVal + '). Esse filho assume o lugar do nó removido.' });
+      root = deleteNode(root, v);
+      path.push({ node: null, tree: root, msg: 'Remoção concluída. O filho (' + childVal + ') ocupou o lugar do nó removido.' });
+      return path;
+    }
+
+    path.push({ node: node, tree: before, isRemovalTarget: true, msg: 'Nó ' + v + ' encontrado: possui dois filhos.' });
+    let succ = node.right;
+    while (succ.left) succ = succ.left;
+    path.push({ node: succ, tree: before, isSuccessor: true, msg: 'Sucessor (menor valor da subárvore direita) é ' + succ.value + '.' });
+    const succVal = succ.value;
+    root = deleteNode(root, v);
+
+    function findByValue(n, val) {
+      if (!n) return null;
+      if (n.value === val) return n;
+      return val < n.value ? findByValue(n.left, val) : findByValue(n.right, val);
+    }
+    const newNode = findByValue(root, succVal);
+    path.push({ node: newNode, tree: root, isNew: true, msg: 'O valor do sucessor (' + succVal + ') substitui o valor removido, e o sucessor original é retirado de sua posição.' });
+    return path;
+  }
+
+  function doTraversalTrace(kind) {
+    const path = [];
+    function visit(node) {
+      if (!node) return;
+      if (kind === 'pre') path.push({ node: node, isCurrentTraversal: true });
+      visit(node.left);
+      if (kind === 'in') path.push({ node: node, isCurrentTraversal: true });
+      visit(node.right);
+      if (kind === 'post') path.push({ node: node, isCurrentTraversal: true });
+    }
+    visit(root);
+    const order = path.map(s => s.node.value);
+    path.forEach((step, i) => {
+      step.tree = root;
+      step.msg = 'Visita o nó ' + step.node.value + '. Ordem até agora: ' + order.slice(0, i + 1).join(', ');
+    });
+    if (path.length > 0) {
+      path[path.length - 1].msg += '. Percurso concluído: ' + order.join(', ');
+    }
+    return path;
+  }
+
+  function doSearchTrace(v) {
+    const path = [];
+    let node = root;
+    while (node) {
+      if (v === node.value) {
+        path.push({ node: node, isFound: true, msg: 'Comparando com ' + node.value + ': valor igual. Encontrado!' });
+        return path;
+      } else if (v < node.value) {
+        path.push({ node: node, msg: 'Comparando com ' + node.value + ': ' + v + ' é menor, vai para a esquerda.' });
+        node = node.left;
+      } else {
+        path.push({ node: node, msg: 'Comparando com ' + node.value + ': ' + v + ' é maior, vai para a direita.' });
+        node = node.right;
+      }
+    }
+    if (path.length > 0) {
+      path[path.length - 1].isNotFound = true;
+      path[path.length - 1].msg += ' Não há mais nós para visitar: o valor não está na árvore.';
+    }
+    return path;
+  }
+
+  function showStep() {
+    render(steps, stepIdx);
+    const labels = {
+      insert: 'Passo', search: 'Comparação', delete: 'Passo',
+      pre: 'Nó do percurso', in: 'Nó do percurso', post: 'Nó do percurso'
+    };
+    const label = labels[mode] || 'Passo';
+    document.getElementById('stepCounter').textContent = label + ' ' + (stepIdx + 1) + ' de ' + steps.length;
+    document.getElementById('stepText').textContent = steps[stepIdx].msg;
+    updateStats();
+  }
+
+  function countNodes(node) {
+    if (!node) return 0;
+    return 1 + countNodes(node.left) + countNodes(node.right);
+  }
+
+  function countLeaves(node) {
+    if (!node) return 0;
+    if (!node.left && !node.right) return 1;
+    return countLeaves(node.left) + countLeaves(node.right);
+  }
+
+  function countInternal(node) {
+    if (!node) return 0;
+    if (!node.left && !node.right) return 0;
+    return 1 + countInternal(node.left) + countInternal(node.right);
+  }
+
+  function checkBalance(node) {
+    if (!node) return [true, 0];
+    const [leftOk, leftH] = checkBalance(node.left);
+    const [rightOk, rightH] = checkBalance(node.right);
+    const balanced = leftOk && rightOk && Math.abs(leftH - rightH) <= 1;
+    return [balanced, 1 + Math.max(leftH, rightH)];
+  }
+
+  function updateStats() {
+    const tree = lastRenderedTree;
+    const size = countNodes(tree);
+    const h = tree ? maxDepth(tree) : 0;
+    const internal = countInternal(tree);
+    const leaves = countLeaves(tree);
+    const [balanced] = tree ? checkBalance(tree) : [true];
+
+    document.getElementById('statSize').textContent = size;
+    document.getElementById('statHeight').textContent = h;
+    document.getElementById('statInternal').textContent = internal;
+    document.getElementById('statLeaves').textContent = leaves;
+    document.getElementById('statSubtrees').textContent = size;
+
+    const balEl = document.getElementById('statBalanced');
+    if (size === 0) {
+      balEl.textContent = '—';
+      balEl.className = 'stat-value';
+    } else if (balanced) {
+      balEl.textContent = 'Balanceada';
+      balEl.className = 'stat-value balanced';
+    } else {
+      balEl.textContent = 'Desbalanceada';
+      balEl.className = 'stat-value unbalanced';
+    }
+  }
+
+  document.getElementById('btnInsert').addEventListener('click', function () {
+    const v = getInputValue();
+    if (v === null) return;
+    mode = 'insert';
+    steps = doInsertTrace(v);
+    stepIdx = 0;
+    document.getElementById('stepsPanel').style.display = 'block';
+    showStep();
+    updateStats();
+    document.getElementById('valInput').value = '';
+  });
+
+  document.getElementById('btnSearch').addEventListener('click', function () {
+    const v = getInputValue();
+    if (v === null) return;
+    if (!root) { showError('A árvore está vazia'); return; }
+    mode = 'search';
+    steps = doSearchTrace(v);
+    stepIdx = 0;
+    document.getElementById('stepsPanel').style.display = 'block';
+    showStep();
+  });
+
+  document.getElementById('btnDelete').addEventListener('click', function () {
+    const v = getInputValue();
+    if (v === null) return;
+    if (!root) { showError('A árvore está vazia'); return; }
+    mode = 'delete';
+    steps = doDeleteTrace(v);
+    stepIdx = 0;
+    document.getElementById('stepsPanel').style.display = 'block';
+    showStep();
+    updateStats();
+    document.getElementById('valInput').value = '';
+  });
+
+  function runTraversal(kind) {
+    if (!root) { showError('A árvore está vazia'); return; }
+    mode = kind;
+    steps = doTraversalTrace(kind);
+    stepIdx = 0;
+    document.getElementById('stepsPanel').style.display = 'block';
+    showStep();
+  }
+  document.getElementById('btnPreOrder').addEventListener('click', function () { runTraversal('pre'); });
+  document.getElementById('btnInOrder').addEventListener('click', function () { runTraversal('in'); });
+  document.getElementById('btnPostOrder').addEventListener('click', function () { runTraversal('post'); });
+
+  document.getElementById('btnPrevStep').addEventListener('click', function () {
+    if (stepIdx > 0) { stepIdx--; showStep(); }
+  });
+  document.getElementById('btnNextStep').addEventListener('click', function () {
+    if (stepIdx < steps.length - 1) { stepIdx++; showStep(); }
+  });
+
+  document.getElementById('btnRandom').addEventListener('click', function () {
+    root = null;
+    [50, 30, 70, 20, 40, 60, 80].forEach(v => {
+      let node = root;
+      if (!node) { root = makeNode(v); return; }
+      while (true) {
+        if (v < node.value) { if (!node.left) { node.left = makeNode(v); break; } node = node.left; }
+        else if (v > node.value) { if (!node.right) { node.right = makeNode(v); break; } node = node.right; }
+        else break;
+      }
+    });
+    steps = [];
+    document.getElementById('stepsPanel').style.display = 'none';
+    render(null, 0);
+    updateStats();
+  });
+
+  document.getElementById('btnClear').addEventListener('click', function () {
+    root = null;
+    steps = [];
+    showError('');
+    document.getElementById('stepsPanel').style.display = 'none';
+    render(null, 0);
+    updateStats();
+  });
+
+  render(null, 0);
+  updateStats();
+})();
+</script>
+</body>
+</html>
